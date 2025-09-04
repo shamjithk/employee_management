@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Employee Management System{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    {% load static %}
+    <link href="{% static 'css/custom.css' %}" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    {% if user.is_authenticated %}
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-xl font-bold">Employee Management System</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{% url 'employees:employee_list' %}" class="hover:bg-blue-700 px-3 py-2 rounded">
+                        <i class="fas fa-users mr-2"></i>Employees
+                    </a>
+                    <a href="{% url 'employees:form_designer' %}" class="hover:bg-blue-700 px-3 py-2 rounded">
+                        <i class="fas fa-cogs mr-2"></i>Form Designer
+                    </a>
+                    <div class="relative group">
+                        <button class="hover:bg-blue-700 px-3 py-2 rounded flex items-center">
+                            <i class="fas fa-user mr-2"></i>{{ user.username }}
+                            <i class="fas fa-chevron-down ml-2"></i>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <div class="py-1">
+                                <a href="{% url 'accounts:profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-user-circle mr-2"></i>Profile
+                                </a>
+                                <a href="{% url 'accounts:change_password' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-key mr-2"></i>Change Password
+                                </a>
+                                <a href="{% url 'accounts:logout' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="{% if user.is_authenticated %}max-w-7xl mx-auto px-4 py-8{% endif %}">
+        {% if messages %}
+        <div class="mb-6">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} bg-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% else %}blue{% endif %}-100 border border-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% else %}blue{% endif %}-400 text-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% else %}blue{% endif %}-700 px-4 py-3 rounded mb-4">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Modern Confirmation Modal -->
+    <div id="confirmationModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm hidden overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+        <div class="relative mx-auto p-0 border-0 w-full max-w-md shadow-2xl rounded-xl bg-white my-8 transform transition-all duration-300 scale-95 opacity-0" id="confirmationModalContent">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-red-600 to-red-700 px-6 py-4 rounded-t-xl text-white">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-exclamation-triangle text-sm"></i>
+                    </div>
+                    <h3 class="text-lg font-bold" id="confirmationTitle">Confirm Action</h3>
+                </div>
+            </div>
+            
+            <!-- Modal Content -->
+            <div class="p-6">
+                <div class="text-center mb-6">
+                    <div class="mx-auto h-16 w-16 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg">
+                        <i class="fas fa-exclamation-triangle text-white text-2xl"></i>
+                    </div>
+                    <p class="text-gray-700 text-lg" id="confirmationMessage">Are you sure you want to proceed?</p>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="confirmationConfirm" 
+                            class="flex-1 bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-3 rounded-lg hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                        <i class="fas fa-check mr-2"></i>Yes, Proceed
+                    </button>
+                    <button id="confirmationCancel" 
+                            class="flex-1 bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                        <i class="fas fa-times mr-2"></i>Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                alert.style.transition = 'opacity 0.5s';
+                alert.style.opacity = '0';
+                setTimeout(function() {
+                    alert.remove();
+                }, 500);
+            });
+        }, 5000);
+
+        // Modern Confirmation Modal System
+        let confirmationCallback = null;
+        
+        function showConfirmation(options = {}) {
+            const {
+                title = 'Confirm Action',
+                message = 'Are you sure you want to proceed?',
+                confirmText = 'Yes, Proceed',
+                cancelText = 'Cancel',
+                confirmIcon = 'fas fa-check',
+                onConfirm = null,
+                onCancel = null,
+                type = 'danger' // 'danger', 'warning', 'info'
+            } = options;
+            
+            const modal = document.getElementById('confirmationModal');
+            const modalContent = document.getElementById('confirmationModalContent');
+            const titleElement = document.getElementById('confirmationTitle');
+            const messageElement = document.getElementById('confirmationMessage');
+            const confirmBtn = document.getElementById('confirmationConfirm');
+            const cancelBtn = document.getElementById('confirmationCancel');
+            
+            if (!modal || !modalContent || !titleElement || !messageElement || !confirmBtn || !cancelBtn) {
+                console.error('Modal elements not found');
+                return;
+            }
+            
+            // Set content
+            titleElement.textContent = title;
+            messageElement.textContent = message;
+            confirmBtn.innerHTML = `<i class="${confirmIcon} mr-2"></i>${confirmText}`;
+            cancelBtn.innerHTML = `<i class="fas fa-times mr-2"></i>${cancelText}`;
+            
+            // Set color scheme based on type
+            const header = modalContent.querySelector('.bg-gradient-to-r');
+            const icon = modalContent.querySelector('.mx-auto.h-16');
+            
+            if (type === 'danger') {
+                header.className = 'bg-gradient-to-r from-red-600 to-red-700 px-6 py-4 rounded-t-xl text-white';
+                icon.className = 'mx-auto h-16 w-16 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg';
+                confirmBtn.className = 'flex-1 bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-3 rounded-lg hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center';
+            } else if (type === 'warning') {
+                header.className = 'bg-gradient-to-r from-orange-600 to-orange-700 px-6 py-4 rounded-t-xl text-white';
+                icon.className = 'mx-auto h-16 w-16 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full flex items-center justify-center mb-4 shadow-lg';
+                confirmBtn.className = 'flex-1 bg-gradient-to-r from-orange-600 to-orange-700 text-white px-6 py-3 rounded-lg hover:from-orange-700 hover:to-orange-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center';
+            } else if (type === 'success') {
+                header.className = 'bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 rounded-t-xl text-white';
+                icon.className = 'mx-auto h-16 w-16 bg-gradient-to-r from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 shadow-lg';
+                confirmBtn.className = 'flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center';
+            }
+            
+            // Store callbacks
+            confirmationCallback = { onConfirm, onCancel };
+            
+            // Show modal with animation
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            
+            // Focus on cancel button by default
+            cancelBtn.focus();
+        }
+        
+        function hideConfirmation() {
+            const modal = document.getElementById('confirmationModal');
+            const modalContent = document.getElementById('confirmationModalContent');
+            
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                confirmationCallback = null;
+            }, 300);
+        }
+        
+        // Event listeners for confirmation modal
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('confirmationModal');
+            const confirmBtn = document.getElementById('confirmationConfirm');
+            const cancelBtn = document.getElementById('confirmationCancel');
+            
+            // Confirm button
+            confirmBtn.addEventListener('click', function() {
+                if (confirmationCallback && confirmationCallback.onConfirm) {
+                    confirmationCallback.onConfirm();
+                }
+                hideConfirmation();
+            });
+            
+            // Cancel button
+            cancelBtn.addEventListener('click', function() {
+                if (confirmationCallback && confirmationCallback.onCancel) {
+                    confirmationCallback.onCancel();
+                }
+                hideConfirmation();
+            });
+            
+            // Click outside to close
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    if (confirmationCallback && confirmationCallback.onCancel) {
+                        confirmationCallback.onCancel();
+                    }
+                    hideConfirmation();
+                }
+            });
+            
+            // Escape key to close
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    if (confirmationCallback && confirmationCallback.onCancel) {
+                        confirmationCallback.onCancel();
+                    }
+                    hideConfirmation();
+                }
+            });
+        });
+        
+        // Helper function for delete confirmations
+        function confirmDelete(options = {}) {
+            const deleteOptions = {
+                title: 'Confirm Deletion',
+                message: options.message || 'Are you sure you want to delete this item? This action cannot be undone.',
+                confirmText: 'Yes, Delete',
+                confirmIcon: 'fas fa-trash',
+                type: 'danger',
+                ...options
+            };
+            
+            return new Promise((resolve) => {
+                deleteOptions.onConfirm = () => resolve(true);
+                deleteOptions.onCancel = () => resolve(false);
+                showConfirmation(deleteOptions);
+            });
+        }
+        
+        // Test function for debugging
+        function testModal() {
+            showConfirmation({
+                title: 'Test Modal',
+                message: 'This is a test message to verify the modal is working.',
+                confirmText: 'Test Confirm',
+                cancelText: 'Test Cancel',
+                type: 'warning',
+                onConfirm: function() {
+                    console.log('Test modal confirmed!');
+                },
+                onCancel: function() {
+                    console.log('Test modal cancelled!');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

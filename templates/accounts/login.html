@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - Employee Management System{% endblock %}
+
+{% block content %}
+<!-- Enhanced Login Page -->
+{% if not user.is_authenticated %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        <!-- Header Section -->
+        <div class="text-center">
+            <div class="mx-auto h-16 w-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                <i class="fas fa-users text-white text-2xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">
+                Welcome Back
+            </h2>
+            <p class="text-gray-600 text-lg">
+                Sign in to access your Employee Management System
+            </p>
+            <div class="mt-4">
+                <span class="text-sm text-gray-500">Don't have an account? </span>
+                <a href="{% url 'accounts:register' %}" class="font-semibold text-blue-600 hover:text-blue-500 transition duration-200">
+                    Create one here
+                </a>
+            </div>
+        </div>
+
+        <!-- Login Form -->
+        <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-8">
+            <form class="space-y-6" method="post">
+                {% csrf_token %}
+                
+                <div class="space-y-5">
+                    <!-- Username Field -->
+                    <div>
+                        <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-user text-gray-400 mr-2"></i>Username
+                        </label>
+                        <div class="relative">
+                            <input id="username" name="username" type="text" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 text-lg" 
+                                   placeholder="Enter your username">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-user text-gray-400"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div>
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-lock text-gray-400 mr-2"></i>Password
+                        </label>
+                        <div class="relative">
+                            <input id="password" name="password" type="password" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 text-lg" 
+                                   placeholder="Enter your password">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <button type="button" onclick="togglePassword()" class="text-gray-400 hover:text-gray-600 transition duration-200">
+                                    <i class="fas fa-eye" id="passwordToggle"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4">
+                    <button type="submit" 
+                            class="w-full flex justify-center items-center py-3 px-4 border border-transparent text-lg font-semibold rounded-lg text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                        <i class="fas fa-sign-in-alt mr-3"></i>
+                        Sign In to Dashboard
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Additional Links -->
+            <div class="mt-6 text-center">
+                <div class="text-sm text-gray-500">
+                    Secure login protected by advanced encryption
+                </div>
+            </div>
+        </div>
+        
+        <!-- Features Section -->
+        <div class="bg-white rounded-xl shadow-md border border-gray-100 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">
+                <i class="fas fa-star text-yellow-500 mr-2"></i>Why Choose Our System?
+            </h3>
+            <div class="grid grid-cols-1 gap-3">
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                    <span>Dynamic form builder for custom employee data</span>
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                    <span>Advanced search and filtering capabilities</span>
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                    <span>Responsive design works on all devices</span>
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                    <span>Secure authentication and data protection</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Enhanced login functionality
+function togglePassword() {
+    const passwordField = document.getElementById('password');
+    const toggleIcon = document.getElementById('passwordToggle');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        toggleIcon.classList.remove('fa-eye');
+        toggleIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordField.type = 'password';
+        toggleIcon.classList.remove('fa-eye-slash');
+        toggleIcon.classList.add('fa-eye');
+    }
+}
+
+// Enhanced form validation and UX
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const inputs = form.querySelectorAll('input');
+    
+    // Add real-time validation feedback
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.value.length > 0) {
+                this.classList.add('border-green-300');
+                this.classList.remove('border-gray-300');
+            } else {
+                this.classList.remove('border-green-300');
+                this.classList.add('border-gray-300');
+            }
+        });
+        
+        input.addEventListener('focus', function() {
+            this.classList.add('ring-2', 'ring-blue-500');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.classList.remove('ring-2', 'ring-blue-500');
+        });
+    });
+    
+    // Enhanced form submission
+    form.addEventListener('submit', function(e) {
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-3"></i>Signing In...';
+        submitBtn.disabled = true;
+        
+        // Re-enable after 3 seconds in case of error
+        setTimeout(() => {
+            if (submitBtn.disabled) {
+                submitBtn.innerHTML = '<i class="fas fa-sign-in-alt mr-3"></i>Sign In to Dashboard';
+                submitBtn.disabled = false;
+            }
+        }, 3000);
+    });
+    
+    // Auto-focus username field
+    document.getElementById('username').focus();
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        document.querySelector('form').submit();
+    }
+});
+</script>
+
+{% else %}
+<!-- Enhanced Already Logged In State -->
+<div class="min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-lg w-full text-center">
+        <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-8">
+            <div class="mx-auto h-20 w-20 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center mb-6 shadow-lg">
+                <i class="fas fa-check-circle text-white text-3xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                Welcome Back, {{ user.username }}!
+            </h2>
+            <p class="text-gray-600 text-lg mb-8">
+                You're already signed in. Redirecting you to your dashboard...
+            </p>
+            
+            <div class="space-y-4">
+                <a href="{% url 'employees:employee_list' %}" 
+                   class="inline-flex items-center bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-lg hover:from-blue-700 hover:to-purple-700 transition duration-200 font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <i class="fas fa-tachometer-alt mr-3"></i>Go to Dashboard
+                </a>
+                
+                <div class="text-sm text-gray-500">
+                    or wait for automatic redirect...
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="mt-8 bg-gray-50 rounded-lg p-4">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3">Quick Access</h3>
+                <div class="flex justify-center space-x-4">
+                    <a href="{% url 'employees:employee_list' %}" class="text-blue-600 hover:text-blue-800 transition duration-200">
+                        <i class="fas fa-users mr-1"></i>Employees
+                    </a>
+                    <a href="{% url 'employees:form_designer' %}" class="text-purple-600 hover:text-purple-800 transition duration-200">
+                        <i class="fas fa-cogs mr-1"></i>Forms
+                    </a>
+                    <a href="{% url 'accounts:profile' %}" class="text-green-600 hover:text-green-800 transition duration-200">
+                        <i class="fas fa-user mr-1"></i>Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Auto-redirect -->
+<script>
+let countdown = 3;
+const countdownElement = document.createElement('div');
+countdownElement.className = 'mt-4 text-sm text-gray-500';
+countdownElement.textContent = `Redirecting in ${countdown} seconds...`;
+document.querySelector('.space-y-4').appendChild(countdownElement);
+
+const countdownInterval = setInterval(() => {
+    countdown--;
+    countdownElement.textContent = `Redirecting in ${countdown} seconds...`;
+    
+    if (countdown <= 0) {
+        clearInterval(countdownInterval);
+        window.location.href = "{% url 'employees:employee_list' %}";
+    }
+}, 1000);
+</script>
+{% endif %}
+{% endblock %}

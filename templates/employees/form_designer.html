@@ -1,0 +1,1109 @@
+{% extends 'base.html' %}
+
+{% block title %}Form Designer - Employee Management System{% endblock %}
+
+{% block content %}
+<!-- Enhanced Form Designer Page -->
+<div class="max-w-7xl mx-auto">
+    <!-- Header Section -->
+    <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl shadow-lg p-6 mb-8 text-white">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold mb-2">Form Designer</h1>
+                <p class="text-blue-100 text-lg">Create and customize your employee form fields with drag-and-drop functionality</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a href="{% url 'employees:employee_list' %}" 
+                   class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Employees
+                </a>
+                <button onclick="showAddFieldModal()" 
+                        class="bg-white text-blue-600 px-6 py-2 rounded-lg hover:bg-blue-50 transition duration-200 font-medium flex items-center justify-center shadow-md">
+                    <i class="fas fa-plus mr-2"></i>Add New Field
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Enhanced Form Builder -->
+        <div class="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                    <i class="fas fa-cogs text-gray-500 mr-3"></i>
+                    Form Builder
+                </h2>
+            </div>
+            
+            <!-- Content -->
+            <div class="p-6">
+                <!-- Current Fields -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <i class="fas fa-list text-gray-500 mr-2"></i>
+                            Current Fields
+                        </h3>
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <i class="fas fa-info-circle"></i>
+                            <span>{% if fields %}{{ fields.count }} field{{ fields.count|pluralize }}{% else %}No fields{% endif %}</span>
+                        </div>
+                    </div>
+                    
+                    <div id="sortable-fields" class="space-y-3">
+                        {% for field in fields %}
+                        <div class="field-item bg-gradient-to-r from-gray-50 to-gray-100 border-2 border-gray-200 hover:border-blue-300 rounded-lg p-4 cursor-move transition duration-200 hover:shadow-md" 
+                             data-id="{{ field.id }}"
+                             data-field-type="{{ field.field_type }}"
+                             data-name="{{ field.name }}"
+                             data-label="{{ field.label }}"
+                             data-required="{{ field.is_required }}"
+                             data-placeholder="{{ field.placeholder }}"
+                             data-help-text="{{ field.help_text }}"
+                             data-options="{{ field.options|default:'[]'|safe }}">
+                            <div class="flex justify-between items-center">
+                                <div class="flex-1">
+                                    <div class="flex items-center mb-2">
+                                        <i class="fas fa-grip-vertical text-gray-400 mr-3"></i>
+                                        <h4 class="font-semibold text-gray-900 text-lg">{{ field.label }}</h4>
+                                        {% if field.is_required %}
+                                        <span class="ml-2 bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full font-medium">
+                                            Required
+                                        </span>
+                                        {% else %}
+                                        <span class="ml-2 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
+                                            Optional
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 text-sm text-gray-600">
+                                        <span class="flex items-center bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                            <i class="fas fa-tag mr-1"></i>
+                                            {{ field.get_field_type_display }}
+                                        </span>
+                                        <span class="flex items-center bg-green-100 text-green-700 px-2 py-1 rounded">
+                                            <i class="fas fa-code mr-1"></i>
+                                            {{ field.name }}
+                                        </span>
+                                        {% if field.placeholder %}
+                                        <span class="flex items-center bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                                            <i class="fas fa-quote-left mr-1"></i>
+                                            {{ field.placeholder|truncatechars:20 }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2 ml-4">
+                                    <button onclick="editField({{ field.id }})" 
+                                            class="bg-blue-100 text-blue-700 p-2 rounded-lg hover:bg-blue-200 transition duration-200 flex items-center justify-center"
+                                            title="Edit Field">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <a href="#" 
+                                       onclick="handleFieldDelete(event, '{% url 'employees:delete_form_field' field.id %}')"
+                                       class="bg-red-100 text-red-700 p-2 rounded-lg hover:bg-red-200 transition duration-200 flex items-center justify-center"
+                                       title="Delete Field">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                            <div class="mx-auto h-16 w-16 bg-gradient-to-r from-gray-400 to-gray-500 rounded-full flex items-center justify-center mb-4 shadow-lg">
+                                <i class="fas fa-plus text-white text-2xl"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-2">No fields created yet</h3>
+                            <p class="text-gray-500 mb-4">Click "Add New Field" to get started building your form</p>
+                            <button onclick="showAddFieldModal()" 
+                                    class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-200 font-medium">
+                                <i class="fas fa-plus mr-2"></i>Add Your First Field
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Enhanced Preview -->
+        <div class="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                        <i class="fas fa-eye text-gray-500 mr-3"></i>
+                        Live Preview
+                    </h2>
+                    <div class="flex items-center space-x-2 text-sm text-gray-600">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Real-time updates</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Content -->
+            <div class="p-6">
+                <div id="form-preview" class="space-y-6">
+                    {% for field in fields %}
+                    <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-{% if field.field_type == 'email' %}envelope{% elif field.field_type == 'date' %}calendar{% elif field.field_type == 'number' %}hashtag{% elif field.field_type == 'select' %}list{% elif field.field_type == 'file' %}paperclip{% else %}font{% endif %} text-gray-400 mr-2"></i>
+                            {{ field.label }}
+                            {% if field.is_required %}<span class="text-red-500 ml-1">*</span>{% endif %}
+                        </label>
+                        
+                        {% if field.field_type == 'text' or field.field_type == 'email' %}
+                            <input type="{{ field.field_type }}" 
+                                   placeholder="{{ field.placeholder }}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% elif field.field_type == 'number' %}
+                            <input type="number" 
+                                   placeholder="{{ field.placeholder }}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% elif field.field_type == 'date' %}
+                            <input type="date" 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% elif field.field_type == 'password' %}
+                            <input type="password" 
+                                   placeholder="{{ field.placeholder }}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% elif field.field_type == 'textarea' %}
+                            <textarea placeholder="{{ field.placeholder }}"
+                                      rows="3"
+                                      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"></textarea>
+                        {% elif field.field_type == 'select' %}
+                            <select class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                                <option value="">Choose an option</option>
+                                {% for option in field.options %}
+                                <option value="{{ option }}">{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                        {% elif field.field_type == 'checkbox' %}
+                            <div class="space-y-2">
+                                {% for option in field.options %}
+                                <div class="flex items-center">
+                                    <input type="checkbox" value="{{ option }}" class="mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <label class="text-gray-700">{{ option }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% elif field.field_type == 'radio' %}
+                            <div class="space-y-2">
+                                {% for option in field.options %}
+                                <div class="flex items-center">
+                                    <input type="radio" name="{{ field.name }}" value="{{ option }}" class="mr-3 border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <label class="text-gray-700">{{ option }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% elif field.field_type == 'file' %}
+                            <input type="file" 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% endif %}
+                        
+                        {% if field.help_text %}
+                        <p class="mt-2 text-sm text-gray-600 flex items-center">
+                            <i class="fas fa-info-circle mr-2 text-blue-500"></i>
+                            {{ field.help_text }}
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-16 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                        <div class="mx-auto h-16 w-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-4 shadow-lg">
+                            <i class="fas fa-eye text-white text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Preview Area</h3>
+                        <p class="text-gray-500">Your form fields will appear here as you create them</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Add Field Modal -->
+<div id="addFieldModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-0 border-0 w-full max-w-lg shadow-2xl rounded-xl bg-white my-8">
+        <!-- Modal Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4 rounded-t-xl text-white">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-plus text-sm"></i>
+                    </div>
+                    <h3 class="text-xl font-bold">Add New Field</h3>
+                </div>
+                <button type="button" onclick="hideAddFieldModal()" 
+                        class="text-white hover:text-gray-200 transition duration-200 p-1">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <p class="text-blue-100 text-sm mt-2">Configure your new form field with the options below</p>
+        </div>
+        
+        <!-- Modal Content -->
+        <div class="p-6">
+            <form id="addFieldForm">
+                <div class="space-y-5">
+                    <!-- Field Label -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-tag text-gray-400 mr-2"></i>Field Label
+                        </label>
+                        <input type="text" id="fieldLabel" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                               placeholder="Enter field label (e.g., Full Name)">
+                        <p class="mt-1 text-xs text-gray-500">This will be displayed as the field label</p>
+                    </div>
+                    
+                    <!-- Field Name -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-code text-gray-400 mr-2"></i>Field Name
+                        </label>
+                        <input type="text" id="fieldName" required readonly
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                               placeholder="Auto-generated from label">
+                        <p class="mt-1 text-xs text-gray-500">Auto-generated field identifier (read-only)</p>
+                    </div>
+                    
+                    <!-- Field Type -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-list text-gray-400 mr-2"></i>Field Type
+                        </label>
+                        <select id="fieldType" required onchange="handleFieldTypeChange()"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                            <option value="">Choose field type...</option>
+                            <option value="text">📝 Text Input</option>
+                            <option value="number">🔢 Number</option>
+                            <option value="email">📧 Email Address</option>
+                            <option value="date">📅 Date Picker</option>
+                            <option value="password">🔒 Password</option>
+                            <option value="textarea">📄 Text Area</option>
+                            <option value="select">📋 Dropdown Select</option>
+                            <option value="checkbox">☑️ Checkboxes</option>
+                            <option value="radio">🔘 Radio Buttons</option>
+                            <option value="file">📎 File Upload</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Required Field Toggle -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="isRequired" 
+                                   class="mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4">
+                            <div class="flex-1">
+                                <span class="text-sm font-semibold text-gray-700">Required Field</span>
+                                <p class="text-xs text-gray-500 mt-1">Users must fill this field to submit the form</p>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <!-- Placeholder Text -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-quote-left text-gray-400 mr-2"></i>Placeholder Text
+                        </label>
+                        <input type="text" id="placeholder"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                               placeholder="Enter placeholder text (optional)">
+                        <p class="mt-1 text-xs text-gray-500">Hint text shown inside the field when empty</p>
+                    </div>
+                    
+                    <!-- Help Text -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-info-circle text-gray-400 mr-2"></i>Help Text
+                        </label>
+                        <input type="text" id="helpText"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                               placeholder="Enter help text (optional)">
+                        <p class="mt-1 text-xs text-gray-500">Additional guidance shown below the field</p>
+                    </div>
+                    
+                    <!-- Options for Select/Checkbox/Radio -->
+                    <div id="optionsDiv" class="hidden">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-list-ul text-gray-400 mr-2"></i>Options
+                        </label>
+                        <textarea id="options" rows="4"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                                  placeholder="Enter each option on a new line:
+Option 1
+Option 2
+Option 3"></textarea>
+                        <p class="mt-1 text-xs text-gray-500">Enter each option on a separate line</p>
+                    </div>
+                </div>
+                
+                <!-- Modal Actions -->
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button type="submit" 
+                                class="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                            <i class="fas fa-plus mr-2"></i>Add Field
+                        </button>
+                        <button type="button" onclick="hideAddFieldModal()"
+                                class="flex-1 bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Edit Field Modal -->
+<div id="editFieldModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-0 border-0 w-full max-w-lg shadow-2xl rounded-xl bg-white my-8">
+        <!-- Modal Header -->
+        <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 rounded-t-xl text-white">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-edit text-sm"></i>
+                    </div>
+                    <h3 class="text-xl font-bold">Edit Field</h3>
+                </div>
+                <button type="button" onclick="hideEditFieldModal()" 
+                        class="text-white hover:text-gray-200 transition duration-200 p-1">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <p class="text-green-100 text-sm mt-2">Update your form field configuration</p>
+        </div>
+        
+        <!-- Modal Content -->
+        <div class="p-6">
+            <form id="editFieldForm">
+                <input type="hidden" id="editFieldId">
+                <div class="space-y-5">
+                    <!-- Field Label -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-tag text-gray-400 mr-2"></i>Field Label
+                        </label>
+                        <input type="text" id="editFieldLabel" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200"
+                               placeholder="Enter field label (e.g., Full Name)">
+                        <p class="mt-1 text-xs text-gray-500">This will be displayed as the field label</p>
+                    </div>
+                    
+                    <!-- Field Name -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-code text-gray-400 mr-2"></i>Field Name
+                        </label>
+                        <input type="text" id="editFieldName" required readonly
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200"
+                               placeholder="Auto-generated from label">
+                        <p class="mt-1 text-xs text-gray-500">Auto-generated field identifier (read-only)</p>
+                    </div>
+                    
+                    <!-- Field Type -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-list text-gray-400 mr-2"></i>Field Type
+                        </label>
+                        <select id="editFieldType" required onchange="handleEditFieldTypeChange()"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200">
+                            <option value="">Choose field type...</option>
+                            <option value="text">📝 Text Input</option>
+                            <option value="number">🔢 Number</option>
+                            <option value="email">📧 Email Address</option>
+                            <option value="date">📅 Date Picker</option>
+                            <option value="password">🔒 Password</option>
+                            <option value="textarea">📄 Text Area</option>
+                            <option value="select">📋 Dropdown Select</option>
+                            <option value="checkbox">☑️ Checkboxes</option>
+                            <option value="radio">🔘 Radio Buttons</option>
+                            <option value="file">📎 File Upload</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Required Field Toggle -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="editIsRequired" 
+                                   class="mr-3 rounded border-gray-300 text-green-600 focus:ring-green-500 h-4 w-4">
+                            <div class="flex-1">
+                                <span class="text-sm font-semibold text-gray-700">Required Field</span>
+                                <p class="text-xs text-gray-500 mt-1">Users must fill this field to submit the form</p>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <!-- Placeholder Text -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-quote-left text-gray-400 mr-2"></i>Placeholder Text
+                        </label>
+                        <input type="text" id="editPlaceholder"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200"
+                               placeholder="Enter placeholder text (optional)">
+                        <p class="mt-1 text-xs text-gray-500">Hint text shown inside the field when empty</p>
+                    </div>
+                    
+                    <!-- Help Text -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-info-circle text-gray-400 mr-2"></i>Help Text
+                        </label>
+                        <input type="text" id="editHelpText"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200"
+                               placeholder="Enter help text (optional)">
+                        <p class="mt-1 text-xs text-gray-500">Additional guidance shown below the field</p>
+                    </div>
+                    
+                    <!-- Options for Select/Checkbox/Radio -->
+                    <div id="editOptionsDiv" class="hidden">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-list-ul text-gray-400 mr-2"></i>Options
+                        </label>
+                        <textarea id="editOptions" rows="4"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition duration-200"
+                                  placeholder="Enter each option on a new line:
+Option 1
+Option 2
+Option 3"></textarea>
+                        <p class="mt-1 text-xs text-gray-500">Enter each option on a separate line</p>
+                    </div>
+                </div>
+                
+                <!-- Modal Actions -->
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button type="submit" 
+                                class="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                            <i class="fas fa-save mr-2"></i>Update Field
+                        </button>
+                        <button type="button" onclick="hideEditFieldModal()"
+                                class="flex-1 bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-generate field name from label
+document.getElementById('fieldLabel').addEventListener('input', function() {
+    const label = this.value;
+    const fieldName = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    document.getElementById('fieldName').value = fieldName;
+});
+
+function handleFieldTypeChange() {
+    const fieldType = document.getElementById('fieldType').value;
+    const optionsDiv = document.getElementById('optionsDiv');
+    
+    if (fieldType === 'select' || fieldType === 'checkbox' || fieldType === 'radio') {
+        optionsDiv.classList.remove('hidden');
+    } else {
+        optionsDiv.classList.add('hidden');
+    }
+}
+
+function showAddFieldModal() {
+    document.getElementById('addFieldModal').classList.remove('hidden');
+}
+
+function hideAddFieldModal() {
+    document.getElementById('addFieldModal').classList.add('hidden');
+    document.getElementById('addFieldForm').reset();
+    document.getElementById('optionsDiv').classList.add('hidden');
+}
+
+// Edit field modal functions
+function showEditFieldModal() {
+    document.getElementById('editFieldModal').classList.remove('hidden');
+}
+
+function hideEditFieldModal() {
+    document.getElementById('editFieldModal').classList.add('hidden');
+    document.getElementById('editFieldForm').reset();
+    document.getElementById('editOptionsDiv').classList.add('hidden');
+}
+
+function handleEditFieldTypeChange() {
+    const fieldType = document.getElementById('editFieldType').value;
+    const optionsDiv = document.getElementById('editOptionsDiv');
+    
+    if (fieldType === 'select' || fieldType === 'checkbox' || fieldType === 'radio') {
+        optionsDiv.classList.remove('hidden');
+    } else {
+        optionsDiv.classList.add('hidden');
+    }
+}
+
+// Auto-generate field name from label for edit modal
+document.getElementById('editFieldLabel').addEventListener('input', function() {
+    const label = this.value;
+    const fieldName = label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    document.getElementById('editFieldName').value = fieldName;
+});
+
+// Edit field function
+function editField(fieldId) {
+    // Fetch field data
+    fetch(`{% url 'employees:edit_form_field' 0 %}`.replace('0', fieldId), {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Populate the edit modal with field data
+        document.getElementById('editFieldId').value = data.id;
+        document.getElementById('editFieldLabel').value = data.label;
+        document.getElementById('editFieldName').value = data.name;
+        document.getElementById('editFieldType').value = data.field_type;
+        document.getElementById('editIsRequired').checked = data.is_required;
+        document.getElementById('editPlaceholder').value = data.placeholder || '';
+        document.getElementById('editHelpText').value = data.help_text || '';
+        
+        // Handle options if field type supports them
+        if (data.field_type === 'select' || data.field_type === 'checkbox' || data.field_type === 'radio') {
+            document.getElementById('editOptionsDiv').classList.remove('hidden');
+            document.getElementById('editOptions').value = (data.options || []).join('\n');
+        } else {
+            document.getElementById('editOptionsDiv').classList.add('hidden');
+        }
+        
+        // Show the modal
+        showEditFieldModal();
+    })
+    .catch(error => {
+        console.error('Error fetching field data:', error);
+        showConfirmation({
+            title: 'Error',
+            message: 'Failed to load field data. Please try again.',
+            confirmText: 'OK',
+            cancelText: '',
+            confirmIcon: 'fas fa-exclamation-circle',
+            type: 'warning',
+            onConfirm: function() {
+                // User acknowledged the error
+            }
+        });
+    });
+}
+
+// Handle form submission
+document.getElementById('addFieldForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        name: document.getElementById('fieldName').value,
+        label: document.getElementById('fieldLabel').value,
+        field_type: document.getElementById('fieldType').value,
+        is_required: document.getElementById('isRequired').checked,
+        placeholder: document.getElementById('placeholder').value,
+        help_text: document.getElementById('helpText').value,
+        order: document.querySelectorAll('.field-item').length,
+        options: []
+    };
+    
+    // Handle options for select, checkbox, radio
+    const fieldType = document.getElementById('fieldType').value;
+    if (fieldType === 'select' || fieldType === 'checkbox' || fieldType === 'radio') {
+        const optionsText = document.getElementById('options').value;
+        formData.options = optionsText.split('\n').filter(option => option.trim() !== '');
+    }
+    
+    // Send AJAX request
+    fetch('{% url "employees:form_designer" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Add the new field to the sortable list
+            addFieldToList(formData, data.id);
+            
+            // Update preview immediately
+            updatePreview();
+            
+            // Hide modal and reset form
+            hideAddFieldModal();
+        } else {
+            // Show error using modern modal
+            showConfirmation({
+                title: 'Error',
+                message: 'Failed to add the field. Please check your input and try again.',
+                confirmText: 'OK',
+                cancelText: '',
+                confirmIcon: 'fas fa-exclamation-circle',
+                type: 'warning',
+                onConfirm: function() {
+                    // User acknowledged the error
+                }
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // Show error using modern modal
+        showConfirmation({
+            title: 'Error',
+            message: 'An unexpected error occurred while adding the field. Please try again.',
+            confirmText: 'OK',
+            cancelText: '',
+            confirmIcon: 'fas fa-exclamation-circle',
+            type: 'warning',
+            onConfirm: function() {
+                // User acknowledged the error
+            }
+        });
+    });
+});
+
+// Handle edit form submission
+document.getElementById('editFieldForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const fieldId = document.getElementById('editFieldId').value;
+    const formData = {
+        name: document.getElementById('editFieldName').value,
+        label: document.getElementById('editFieldLabel').value,
+        field_type: document.getElementById('editFieldType').value,
+        is_required: document.getElementById('editIsRequired').checked,
+        placeholder: document.getElementById('editPlaceholder').value,
+        help_text: document.getElementById('editHelpText').value,
+        options: []
+    };
+    
+    // Handle options for select, checkbox, radio
+    const fieldType = document.getElementById('editFieldType').value;
+    if (fieldType === 'select' || fieldType === 'checkbox' || fieldType === 'radio') {
+        const optionsText = document.getElementById('editOptions').value;
+        formData.options = optionsText.split('\n').filter(option => option.trim() !== '');
+    }
+    
+    // Send AJAX request to update field
+    fetch(`{% url 'employees:edit_form_field' 0 %}`.replace('0', fieldId), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Update the field in the list
+            updateFieldInList(fieldId, formData);
+            
+            // Update preview immediately
+            updatePreview();
+            
+            // Hide modal and reset form
+            hideEditFieldModal();
+            
+            // Show success message
+            showConfirmation({
+                title: 'Success',
+                message: 'Field updated successfully!',
+                confirmText: 'OK',
+                cancelText: '',
+                confirmIcon: 'fas fa-check',
+                type: 'success',
+                onConfirm: function() {
+                    // User acknowledged the success
+                }
+            });
+        } else {
+            // Show error using modern modal
+            showConfirmation({
+                title: 'Error',
+                message: 'Failed to update the field. Please check your input and try again.',
+                confirmText: 'OK',
+                cancelText: '',
+                confirmIcon: 'fas fa-exclamation-circle',
+                type: 'warning',
+                onConfirm: function() {
+                    // User acknowledged the error
+                }
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // Show error using modern modal
+        showConfirmation({
+            title: 'Error',
+            message: 'An unexpected error occurred while updating the field. Please try again.',
+            confirmText: 'OK',
+            cancelText: '',
+            confirmIcon: 'fas fa-exclamation-circle',
+            type: 'warning',
+            onConfirm: function() {
+                // User acknowledged the error
+            }
+        });
+    });
+});
+
+// Function to add field to the sortable list
+function addFieldToList(fieldData, fieldId) {
+    const sortableFields = document.getElementById('sortable-fields');
+    
+    // Remove "no fields" message if it exists
+    const noFieldsMessage = sortableFields.querySelector('p');
+    if (noFieldsMessage) {
+        noFieldsMessage.remove();
+    }
+    
+    const fieldDiv = document.createElement('div');
+    fieldDiv.className = 'field-item bg-gray-50 border rounded-lg p-4 cursor-move';
+    fieldDiv.setAttribute('data-id', fieldId);
+    fieldDiv.setAttribute('data-field-type', fieldData.field_type);
+    fieldDiv.setAttribute('data-name', fieldData.name);
+    fieldDiv.setAttribute('data-label', fieldData.label);
+    fieldDiv.setAttribute('data-required', fieldData.is_required);
+    fieldDiv.setAttribute('data-placeholder', fieldData.placeholder);
+    fieldDiv.setAttribute('data-help-text', fieldData.help_text);
+    fieldDiv.setAttribute('data-options', JSON.stringify(fieldData.options));
+    
+    fieldDiv.innerHTML = `
+        <div class="flex justify-between items-center">
+            <div>
+                <h4 class="font-medium text-gray-900">${fieldData.label}</h4>
+                <p class="text-sm text-gray-500">
+                    Type: ${fieldData.field_type.charAt(0).toUpperCase() + fieldData.field_type.slice(1)} | 
+                    Name: ${fieldData.name} | 
+                    ${fieldData.is_required ? 'Required' : 'Optional'}
+                </p>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="editField(${fieldId})" 
+                        class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <a href="/employees/delete-field/${fieldId}/" 
+                   onclick="handleFieldDelete(event, '/employees/delete-field/${fieldId}/')"
+                   class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash"></i>
+                </a>
+            </div>
+        </div>
+    `;
+    
+    sortableFields.appendChild(fieldDiv);
+}
+
+// Function to update field in the sortable list
+function updateFieldInList(fieldId, fieldData) {
+    const fieldItem = document.querySelector(`[data-id="${fieldId}"]`);
+    if (!fieldItem) return;
+    
+    // Update data attributes
+    fieldItem.setAttribute('data-field-type', fieldData.field_type);
+    fieldItem.setAttribute('data-name', fieldData.name);
+    fieldItem.setAttribute('data-label', fieldData.label);
+    fieldItem.setAttribute('data-required', fieldData.is_required);
+    fieldItem.setAttribute('data-placeholder', fieldData.placeholder);
+    fieldItem.setAttribute('data-help-text', fieldData.help_text);
+    fieldItem.setAttribute('data-options', JSON.stringify(fieldData.options));
+    
+    // Update the HTML content
+    fieldItem.innerHTML = `
+        <div class="flex justify-between items-center">
+            <div class="flex-1">
+                <div class="flex items-center mb-2">
+                    <i class="fas fa-grip-vertical text-gray-400 mr-3"></i>
+                    <h4 class="font-semibold text-gray-900 text-lg">${fieldData.label}</h4>
+                    ${fieldData.is_required ? `
+                    <span class="ml-2 bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full font-medium">
+                        Required
+                    </span>
+                    ` : `
+                    <span class="ml-2 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
+                        Optional
+                    </span>
+                    `}
+                </div>
+                <div class="flex flex-wrap gap-2 text-sm text-gray-600">
+                    <span class="flex items-center bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                        <i class="fas fa-tag mr-1"></i>
+                        ${fieldData.field_type.charAt(0).toUpperCase() + fieldData.field_type.slice(1)}
+                    </span>
+                    <span class="flex items-center bg-green-100 text-green-700 px-2 py-1 rounded">
+                        <i class="fas fa-code mr-1"></i>
+                        ${fieldData.name}
+                    </span>
+                    ${fieldData.placeholder ? `
+                    <span class="flex items-center bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                        <i class="fas fa-quote-left mr-1"></i>
+                        ${fieldData.placeholder.length > 20 ? fieldData.placeholder.substring(0, 20) + '...' : fieldData.placeholder}
+                    </span>
+                    ` : ''}
+                </div>
+            </div>
+            <div class="flex space-x-2 ml-4">
+                <button onclick="editField(${fieldId})" 
+                        class="bg-blue-100 text-blue-700 p-2 rounded-lg hover:bg-blue-200 transition duration-200 flex items-center justify-center"
+                        title="Edit Field">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <a href="#" 
+                   onclick="handleFieldDelete(event, '{% url 'employees:delete_form_field' 0 %}'.replace('0', '${fieldId}'))"
+                   class="bg-red-100 text-red-700 p-2 rounded-lg hover:bg-red-200 transition duration-200 flex items-center justify-center"
+                   title="Delete Field">
+                    <i class="fas fa-trash"></i>
+                </a>
+            </div>
+        </div>
+    `;
+}
+
+// Initialize preview on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updatePreview();
+});
+
+// Initialize sortable for drag and drop
+if (typeof Sortable !== 'undefined') {
+    const sortableFields = document.getElementById('sortable-fields');
+    if (sortableFields) {
+        Sortable.create(sortableFields, {
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            onEnd: function(evt) {
+                // Update field order
+                const fieldItems = document.querySelectorAll('.field-item');
+                const fieldOrders = [];
+                
+                fieldItems.forEach((item, index) => {
+                    fieldOrders.push({
+                        id: parseInt(item.dataset.id),
+                        order: index
+                    });
+                });
+                
+                // Update preview in real-time
+                updatePreview();
+                
+                // Send AJAX request to update order
+                fetch('{% url "employees:update_field_order" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(fieldOrders)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Field order updated');
+                })
+                .catch(error => {
+                    console.error('Error updating field order:', error);
+                });
+            }
+        });
+    }
+}
+
+// Function to update preview based on current field order
+function updatePreview() {
+    const previewContainer = document.getElementById('form-preview');
+    const fieldItems = document.querySelectorAll('.field-item');
+    
+    // Clear current preview
+    previewContainer.innerHTML = '';
+    
+    // Rebuild preview based on current order
+    fieldItems.forEach((fieldItem) => {
+        const fieldId = fieldItem.dataset.id;
+        const fieldData = getFieldData(fieldId);
+        
+        if (fieldData) {
+            const previewField = createPreviewField(fieldData);
+            previewContainer.appendChild(previewField);
+        }
+    });
+    
+    // Show empty message if no fields
+    if (fieldItems.length === 0) {
+        previewContainer.innerHTML = '<p class="text-gray-500 text-center py-8">No fields to preview. Add some fields first.</p>';
+    }
+}
+
+// Function to get field data from DOM
+function getFieldData(fieldId) {
+    const fieldItem = document.querySelector(`[data-id="${fieldId}"]`);
+    if (!fieldItem) return null;
+    
+    return {
+        id: fieldId,
+        label: fieldItem.getAttribute('data-label') || fieldItem.querySelector('h4').textContent,
+        field_type: fieldItem.getAttribute('data-field-type') || 'text',
+        name: fieldItem.getAttribute('data-name') || 'field_' + fieldId,
+        is_required: fieldItem.getAttribute('data-required') === 'true',
+        placeholder: fieldItem.getAttribute('data-placeholder') || '',
+        help_text: fieldItem.getAttribute('data-help-text') || '',
+        options: JSON.parse(fieldItem.getAttribute('data-options') || '[]')
+    };
+}
+
+// Function to create preview field HTML
+function createPreviewField(fieldData) {
+    const fieldDiv = document.createElement('div');
+    fieldDiv.className = 'mb-4';
+    
+    // Create label
+    const label = document.createElement('label');
+    label.className = 'block text-sm font-medium text-gray-700 mb-1';
+    label.innerHTML = fieldData.label + (fieldData.is_required ? '<span class="text-red-500">*</span>' : '');
+    fieldDiv.appendChild(label);
+    
+    // Create input based on field type
+    let input;
+    
+    switch(fieldData.field_type) {
+        case 'text':
+        case 'email':
+        case 'number':
+        case 'password':
+            input = document.createElement('input');
+            input.type = fieldData.field_type;
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+            input.placeholder = fieldData.placeholder || '';
+            break;
+            
+        case 'date':
+            input = document.createElement('input');
+            input.type = 'date';
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+            break;
+            
+        case 'textarea':
+            input = document.createElement('textarea');
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+            input.placeholder = fieldData.placeholder || '';
+            break;
+            
+        case 'select':
+            input = document.createElement('select');
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = 'Choose an option';
+            input.appendChild(defaultOption);
+            
+            // Add options
+            fieldData.options.forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                input.appendChild(optionElement);
+            });
+            break;
+            
+        case 'file':
+            input = document.createElement('input');
+            input.type = 'file';
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+            break;
+            
+        case 'checkbox':
+            input = document.createElement('div');
+            input.className = 'space-y-2';
+            
+            if (fieldData.options.length > 0) {
+                fieldData.options.forEach((option, index) => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'flex items-center';
+                    optionDiv.innerHTML = `
+                        <input type="checkbox" value="${option}" class="mr-2" id="${fieldData.name}_${index}">
+                        <label for="${fieldData.name}_${index}">${option}</label>
+                    `;
+                    input.appendChild(optionDiv);
+                });
+            } else {
+                input.innerHTML = '<div class="flex items-center"><input type="checkbox" class="mr-2"><label>Sample Option</label></div>';
+            }
+            break;
+            
+        case 'radio':
+            input = document.createElement('div');
+            input.className = 'space-y-2';
+            
+            if (fieldData.options.length > 0) {
+                fieldData.options.forEach((option, index) => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'flex items-center';
+                    optionDiv.innerHTML = `
+                        <input type="radio" name="${fieldData.name}" value="${option}" class="mr-2" id="${fieldData.name}_${index}">
+                        <label for="${fieldData.name}_${index}">${option}</label>
+                    `;
+                    input.appendChild(optionDiv);
+                });
+            } else {
+                input.innerHTML = '<div class="flex items-center"><input type="radio" class="mr-2"><label>Sample Option</label></div>';
+            }
+            break;
+            
+        default:
+            input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500';
+    }
+    
+    fieldDiv.appendChild(input);
+    
+    if (fieldData.help_text) {
+        const helpText = document.createElement('p');
+        helpText.className = 'mt-1 text-sm text-gray-500';
+        helpText.textContent = fieldData.help_text;
+        fieldDiv.appendChild(helpText);
+    }
+    
+    return fieldDiv;
+}
+
+// Handle field deletion using modern modal
+function handleFieldDelete(event, deleteUrl) {
+    event.preventDefault();
+    console.log('handleFieldDelete called with URL:', deleteUrl); // Debug log
+    
+    // Show modern confirmation modal
+    showConfirmation({
+        title: 'Delete Field',
+        message: 'Are you sure you want to delete this field? This action cannot be undone and will affect all existing employee records.',
+        confirmText: 'Delete Field',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-trash',
+        type: 'danger',
+        onConfirm: function() {
+            console.log('User confirmed field deletion, redirecting to:', deleteUrl); // Debug log
+            // User confirmed - redirect to delete URL
+            window.location.href = deleteUrl;
+        }
+    });
+}
+</script>
+
+<style>
+.sortable-ghost {
+    opacity: 0.4;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Employee - Employee Management System{% endblock %}
+
+{% block content %}
+<!-- Enhanced Employee Delete Confirmation Page -->
+<div class="max-w-lg mx-auto">
+    <!-- Header Section -->
+    <div class="bg-gradient-to-r from-red-600 to-red-800 rounded-xl shadow-lg p-6 mb-8 text-white">
+        <div class="flex items-center">
+            <div class="flex-shrink-0 mr-4">
+                <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-2xl"></i>
+                </div>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold mb-1">Delete Employee</h1>
+                <p class="text-red-100">Confirm permanent deletion</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Card -->
+    <div class="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+        <!-- Header -->
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                <i class="fas fa-user-times text-red-500 mr-3"></i>
+                Confirm Deletion
+            </h2>
+        </div>
+        
+        <!-- Content -->
+        <div class="p-6">
+            <div class="text-center mb-8">
+                <div class="mx-auto h-20 w-20 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center mb-6 shadow-lg">
+                    <i class="fas fa-exclamation-triangle text-white text-3xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Are you absolutely sure?</h3>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                    <p class="text-red-800 font-medium mb-2">
+                        You are about to permanently delete the employee:
+                    </p>
+                    <p class="text-lg font-bold text-red-900 bg-red-100 px-4 py-2 rounded-lg border border-red-300">
+                        "{{ employee }}"
+                    </p>
+                </div>
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle text-yellow-600 mr-3"></i>
+                        <div class="text-left">
+                            <h4 class="font-semibold text-yellow-800 mb-1">Warning: This action cannot be undone</h4>
+                            <p class="text-sm text-yellow-700">
+                                All employee data, including any associated files and records, will be permanently removed from the system.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button type="submit" 
+                            class="flex-1 bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-3 rounded-lg hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center">
+                        <i class="fas fa-trash mr-2"></i>Yes, Delete Employee
+                    </button>
+                    <a href="{% url 'employees:employee_list' %}" 
+                       class="flex-1 bg-gradient-to-r from-gray-600 to-gray-700 text-white px-6 py-3 rounded-lg hover:from-gray-700 hover:to-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center text-center">
+                        <i class="fas fa-arrow-left mr-2"></i>Cancel & Go Back
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

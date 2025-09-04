@@ -1,0 +1,1205 @@
+{% extends 'base.html' %}
+{% load employee_extras %}
+
+{% block title %}Employees - Employee Management System{% endblock %}
+
+{% block content %}
+<!-- Header Section with Enhanced Actions -->
+<div class="bg-gradient-to-r from-blue-600 to-blue-800 rounded-lg shadow-lg p-6 mb-8 text-white">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold mb-2">Employee Management</h1>
+            <p class="text-blue-100">Manage your employees with powerful search and filtering capabilities</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+            <a href="{% url 'employees:form_designer' %}" 
+               class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center">
+                <i class="fas fa-cogs mr-2"></i>Form Designer
+            </a>
+            <a href="{% url 'employees:employee_create' %}" 
+               class="bg-white text-blue-600 px-6 py-2 rounded-lg hover:bg-blue-50 transition duration-200 font-medium flex items-center justify-center shadow-md">
+                <i class="fas fa-plus mr-2"></i>Add New Employee
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Search and Filter Section -->
+<div class="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden mb-8">
+    <!-- Search Header -->
+    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                <i class="fas fa-search text-gray-500 mr-2"></i>
+                Search & Filter Employees
+            </h3>
+            <div class="flex items-center space-x-2">
+                {% if has_filters %}
+                <span class="text-sm text-gray-600 bg-blue-100 px-2 py-1 rounded-full">
+                    {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} found
+                </span>
+                {% endif %}
+                <button type="button" id="toggleFilters" 
+                        class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition duration-200 text-sm font-medium flex items-center">
+                    <i class="fas fa-sliders-h mr-2"></i>Advanced Filters
+                    <i class="fas fa-chevron-down ml-2 transition-transform duration-200" id="filterIcon"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="p-6">
+        <form method="get" id="searchForm">
+            <!-- Enhanced General Search -->
+            <div class="relative mb-6">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400"></i>
+                </div>
+                <input type="text" name="search" value="{{ search_query }}" 
+                       placeholder="Search employees by any field..."
+                       class="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg">
+                <div class="absolute inset-y-0 right-0 flex items-center space-x-2 pr-3">
+                    {% if search_query %}
+                    <button type="button" onclick="clearSearch()" 
+                            class="text-gray-400 hover:text-gray-600 transition duration-200" title="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    {% endif %}
+                    <button type="submit" 
+                            class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition duration-200 text-sm">
+                        Search
+                    </button>
+                </div>
+            </div>
+            
+            {% if has_filters %}
+            <div class="mb-4">
+                <a href="{% url 'employees:employee_list' %}" 
+                   class="inline-flex items-center px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition duration-200 text-sm font-medium">
+                    <i class="fas fa-times mr-2"></i>Clear All Filters
+                </a>
+            </div>
+            {% endif %}
+        
+            <!-- Enhanced Advanced Filters -->
+            <div id="advancedFilters" class="hidden">
+                <div class="border-t border-gray-200 pt-6">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                        <i class="fas fa-filter text-gray-500 mr-2"></i>
+                        Filter by Specific Fields
+                    </h4>
+                    {% if form_fields %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% for field in form_fields %}
+                        <div class="space-y-2">
+                            <label for="filter_{{ field.name }}" class="block text-sm font-semibold text-gray-700">
+                                <i class="fas fa-{% if field.field_type == 'email' %}envelope{% elif field.field_type == 'date' %}calendar{% elif field.field_type == 'number' %}hashtag{% elif field.field_type == 'select' %}list{% else %}font{% endif %} text-gray-400 mr-2 text-xs"></i>
+                                {{ field.label }}
+                                {% if field.is_required %}
+                                <span class="text-red-500">*</span>
+                                {% endif %}
+                            </label>
+                            
+                            {% if field.field_type == 'select' %}
+                                <select name="filter_{{ field.name }}" id="filter_{{ field.name }}"
+                                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                                    <option value="">All {{ field.label }}</option>
+                                    {% for option in field.options %}
+                                    <option value="{{ option }}" 
+                                            {% if field_filters|lookup:field.name == option %}selected{% endif %}>
+                                        {{ option }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            
+                            {% elif field.field_type == 'checkbox' or field.field_type == 'radio' %}
+                                <select name="filter_{{ field.name }}" id="filter_{{ field.name }}"
+                                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                                    <option value="">All {{ field.label }}</option>
+                                    {% for option in field.options %}
+                                    <option value="{{ option }}" 
+                                            {% if field_filters|lookup:field.name == option %}selected{% endif %}>
+                                        {{ option }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            
+                            {% elif field.field_type == 'date' %}
+                                <input type="date" name="filter_{{ field.name }}" id="filter_{{ field.name }}"
+                                       value="{{ field_filters|lookup:field.name }}"
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                            
+                            {% elif field.field_type == 'number' %}
+                                <input type="number" name="filter_{{ field.name }}" id="filter_{{ field.name }}"
+                                       value="{{ field_filters|lookup:field.name }}"
+                                       placeholder="Enter {{ field.label }}"
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                            
+                            {% else %}
+                                <input type="text" name="filter_{{ field.name }}" id="filter_{{ field.name }}"
+                                       value="{{ field_filters|lookup:field.name }}"
+                                       placeholder="Filter by {{ field.label }}"
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" 
+                                class="flex-1 sm:flex-none bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition duration-200 font-medium flex items-center justify-center">
+                            <i class="fas fa-check mr-2"></i>Apply Filters
+                        </button>
+                        <button type="button" onclick="clearAdvancedFilters()" 
+                                class="flex-1 sm:flex-none bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition duration-200 font-medium flex items-center justify-center">
+                            <i class="fas fa-eraser mr-2"></i>Clear Filters
+                        </button>
+                    </div>
+                    {% else %}
+                    <!-- No Fields Empty State -->
+                    <div class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                        <i class="fas fa-cogs text-gray-400 text-5xl mb-4"></i>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">No Form Fields Created</h3>
+                        <p class="text-gray-500 mb-6 max-w-md mx-auto">To enable advanced filtering, you need to create form fields first using the Form Designer.</p>
+                        <a href="{% url 'employees:form_designer' %}" 
+                           class="inline-flex items-center bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200 font-medium">
+                            <i class="fas fa-cogs mr-2"></i>Create Form Fields
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+        
+        <!-- Enhanced Active Filters Display -->
+        {% if has_filters %}
+        <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <h5 class="text-sm font-semibold text-blue-900 mb-3 flex items-center">
+                <i class="fas fa-tags mr-2"></i>
+                Active Filters ({{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }})
+            </h5>
+            <div class="flex flex-wrap gap-2">
+                {% if search_query %}
+                <span class="inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium bg-blue-200 text-blue-900 border border-blue-300">
+                    <i class="fas fa-search mr-2"></i>
+                    Search: "{{ search_query }}"
+                    <a href="?{% for key, value in request.GET.items %}{% if key != 'search' %}{{ key }}={{ value }}&{% endif %}{% endfor %}" 
+                       class="ml-3 text-blue-700 hover:text-blue-900 transition duration-200" title="Remove this filter">
+                        <i class="fas fa-times"></i>
+                    </a>
+                </span>
+                {% endif %}
+                
+                {% for field_name, field_value in field_filters.items %}
+                {% for field in form_fields %}
+                    {% if field.name == field_name %}
+                    <span class="inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium bg-green-200 text-green-900 border border-green-300">
+                        <i class="fas fa-filter mr-2"></i>
+                        {{ field.label }}: "{{ field_value }}"
+                        <a href="?{% for key, value in request.GET.items %}{% if key != 'filter_'|add:field_name %}{{ key }}={{ value }}&{% endif %}{% endfor %}" 
+                           class="ml-3 text-green-700 hover:text-green-900 transition duration-200" title="Remove this filter">
+                            <i class="fas fa-times"></i>
+                        </a>
+                    </span>
+                    {% endif %}
+                {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Enhanced Employee List Table -->
+<div class="bg-white shadow-lg rounded-xl border border-gray-100 overflow-hidden">
+    {% if page_obj %}
+    <!-- Table Header with Sorting Options -->
+    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                <i class="fas fa-table text-gray-500 mr-2"></i>
+                Employee Records
+                <span class="ml-2 bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                    {{ page_obj.paginator.count }} total
+                </span>
+            </h3>
+            <div class="flex items-center space-x-3">
+                <span class="text-sm text-gray-600">
+                    Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+                </span>
+                {% if form_fields.count > 0 %}
+                <button onclick="toggleTableView()" class="text-sm bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-lg transition duration-200" id="viewToggle">
+                    <i class="fas fa-th-list mr-1"></i>Card View
+                </button>
+                
+                <!-- Page Size Selector -->
+                <div class="flex items-center space-x-2">
+                    <label class="text-sm text-gray-600">Show:</label>
+                    <select onchange="changePageSize(this.value)" class="text-sm border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% for size in page_size_options %}
+                        <option value="{{ size }}" {% if page_size == size %}selected{% endif %}>{{ size }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="text-sm text-gray-600">per page</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Responsive Table View -->
+    <div class="overflow-x-auto" id="tableView">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                <tr>
+                    <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                        <div class="flex items-center space-x-2">
+                            <span>Employee ID</span>
+                        </div>
+                    </th>
+                    {% for field in form_fields %}
+                    <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-{% if field.field_type == 'email' %}envelope{% elif field.field_type == 'date' %}calendar{% elif field.field_type == 'number' %}hashtag{% elif field.field_type == 'select' %}list{% else %}font{% endif %} text-gray-400"></i>
+                            <span>{{ field.label }}</span>
+                            {% if field.is_required %}
+                            <i class="fas fa-asterisk text-red-400 text-xs" title="Required field"></i>
+                            {% endif %}
+                        </div>
+                    </th>
+                    {% endfor %}
+                    <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">
+                        <i class="fas fa-calendar-plus text-gray-400 mr-2"></i>Created
+                    </th>
+                    <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase tracking-wider">
+                        <i class="fas fa-cog text-gray-400 mr-2"></i>Actions
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for employee in page_obj %}
+                <tr class="hover:bg-blue-50 transition duration-200 group">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10">
+                                <div class="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                                    {{ employee.id }}
+                                </div>
+                            </div>
+                            <div class="ml-3">
+                                <div class="text-sm font-semibold text-gray-900">#{{ employee.id }}</div>
+                                <div class="text-xs text-gray-500">Employee ID</div>
+                            </div>
+                        </div>
+                    </td>
+                    {% for field in form_fields %}
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        {% with employee.data|default_if_none:"{}"|lookup:field.name as field_value %}
+                            {% if field_value %}
+                                <div class="max-w-xs">
+                                    {% if field.field_type == 'date' %}
+                                        <div class="flex items-center text-green-600">
+                                            <i class="fas fa-calendar mr-2"></i>
+                                            {{ field_value|date:"M d, Y" }}
+                                        </div>
+                                    {% elif field.field_type == 'email' %}
+                                        <a href="mailto:{{ field_value }}" class="flex items-center text-blue-600 hover:text-blue-800 transition duration-200">
+                                            <i class="fas fa-envelope mr-2"></i>
+                                            <span class="truncate">{{ field_value }}</span>
+                                        </a>
+                                    {% elif field.field_type == 'number' %}
+                                        <div class="flex items-center text-purple-600">
+                                            <i class="fas fa-hashtag mr-2"></i>
+                                            {{ field_value }}
+                                        </div>
+                                    {% elif field.field_type == 'select' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                            <i class="fas fa-tag mr-1"></i>
+                                            {{ field_value }}
+                                        </span>
+                                    {% else %}
+                                        <div class="truncate" title="{{ field_value }}">
+                                            {% if field_value|length > 30 %}
+                                                {{ field_value|truncatechars:30 }}
+                                                <span class="text-gray-400 text-xs ml-1" title="{{ field_value }}">(hover for full text)</span>
+                                            {% else %}
+                                                {{ field_value }}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <div class="flex items-center text-gray-400">
+                                    <i class="fas fa-minus mr-2"></i>
+                                    <span class="text-xs italic">No data</span>
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    {% endfor %}
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <div class="flex items-center">
+                            <i class="fas fa-clock text-gray-400 mr-2"></i>
+                            <div>
+                                <div class="font-medium">{{ employee.created_at|date:"M d, Y" }}</div>
+                                <div class="text-xs text-gray-500">{{ employee.created_at|date:"H:i" }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <div class="flex justify-center space-x-2">
+                            <a href="{% url 'employees:employee_edit' employee.id %}" 
+                               class="bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-lg transition duration-200 group" 
+                               title="Edit Employee">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="#" 
+                               class="bg-red-100 text-red-600 hover:bg-red-200 p-2 rounded-lg transition duration-200"
+                               onclick="handleEmployeeDeleteFromList(event, '{% url 'employees:employee_delete' employee.id %}')"
+                               title="Delete Employee">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Card View (Hidden by default) -->
+    <div id="cardView" class="hidden p-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for employee in page_obj %}
+            <div class="bg-white border border-gray-200 rounded-lg hover:shadow-md transition duration-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="text-white">
+                            <h3 class="font-bold text-lg">#{{ employee.id }}</h3>
+                            <p class="text-blue-100 text-sm">Employee ID</p>
+                        </div>
+                        <div class="text-white text-right">
+                            <div class="text-sm">{{ employee.created_at|date:"M d" }}</div>
+                            <div class="text-xs text-blue-100">{{ employee.created_at|date:"Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="space-y-3">
+                        {% for field in form_fields %}
+                        <div class="flex justify-between items-start">
+                            <span class="text-sm font-medium text-gray-600 flex items-center">
+                                <i class="fas fa-{% if field.field_type == 'email' %}envelope{% elif field.field_type == 'date' %}calendar{% elif field.field_type == 'number' %}hashtag{% else %}font{% endif %} mr-2 text-xs"></i>
+                                {{ field.label }}:
+                            </span>
+                            {% with employee.data|default_if_none:"{}"|lookup:field.name as field_value %}
+                                {% if field_value %}
+                                    <span class="text-sm text-gray-900 text-right flex-1 ml-2">
+                                        {% if field.field_type == 'date' %}
+                                            {{ field_value|date:"M d, Y" }}
+                                        {% elif field.field_type == 'email' %}
+                                            <a href="mailto:{{ field_value }}" class="text-blue-600 hover:text-blue-800">{{ field_value|truncatechars:20 }}</a>
+                                        {% else %}
+                                            {{ field_value|truncatechars:25 }}
+                                        {% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="text-sm text-gray-400 italic">No data</span>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-200 flex justify-between items-center">
+                        <span class="text-xs text-gray-500">
+                            Created {{ employee.created_at|date:"M d, Y" }}
+                        </span>
+                        <div class="flex space-x-2">
+                            <a href="{% url 'employees:employee_edit' employee.id %}" 
+                               class="bg-blue-100 text-blue-600 hover:bg-blue-200 p-1.5 rounded transition duration-200" 
+                               title="Edit">
+                                <i class="fas fa-edit text-xs"></i>
+                            </a>
+                            <a href="#" 
+                               class="bg-red-100 text-red-600 hover:bg-red-200 p-1.5 rounded transition duration-200"
+                               onclick="handleEmployeeDeleteFromList(event, '{% url 'employees:employee_delete' employee.id %}')"
+                               title="Delete">
+                                <i class="fas fa-trash text-xs"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- Enhanced Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-5 border-t border-gray-200">
+        <div class="flex flex-col lg:flex-row justify-between items-center gap-4">
+            <!-- Pagination Info -->
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+                <div class="text-sm text-gray-700 flex items-center">
+                    <i class="fas fa-info-circle mr-2 text-blue-500"></i>
+                    Showing <span class="font-semibold text-gray-900">{{ page_obj.start_index }}</span> to 
+                    <span class="font-semibold text-gray-900">{{ page_obj.end_index }}</span> of 
+                    <span class="font-semibold text-gray-900">{{ page_obj.paginator.count }}</span> employees
+                </div>
+                
+                <!-- Page Size Options -->
+                <div class="flex items-center space-x-2">
+                    <label class="text-sm text-gray-600 font-medium">Items per page:</label>
+                    <select onchange="changePageSize(this.value)" 
+                            class="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        {% for size in page_size_options %}
+                        <option value="{{ size }}" {% if page_size == size %}selected{% endif %}>{{ size }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Quick Page Jump -->
+                {% if page_obj.paginator.num_pages > 5 %}
+                <div class="flex items-center space-x-2">
+                    <label class="text-sm text-gray-600 font-medium">Go to page:</label>
+                    <input type="number" 
+                           min="1" 
+                           max="{{ page_obj.paginator.num_pages }}" 
+                           value="{{ page_obj.number }}" 
+                           onkeypress="handlePageJump(event)"
+                           class="w-16 text-sm text-center border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200"
+                           id="pageJumpInput">
+                    <span class="text-sm text-gray-500">of {{ page_obj.paginator.num_pages }}</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Pagination Navigation -->
+            <nav class="flex items-center">
+                <div class="flex items-center bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <!-- First Page -->
+                    {% if page_obj.number > 2 %}
+                    <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                       class="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition duration-200 border-r border-gray-200"
+                       title="First page">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                    {% endif %}
+                    
+                    <!-- Previous Page -->
+                    {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                       class="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition duration-200 border-r border-gray-200">
+                        <i class="fas fa-chevron-left mr-1"></i>Previous
+                    </a>
+                    {% else %}
+                    <span class="flex items-center px-3 py-2 text-sm font-medium text-gray-300 cursor-not-allowed border-r border-gray-200">
+                        <i class="fas fa-chevron-left mr-1"></i>Previous
+                    </span>
+                    {% endif %}
+                    
+                    <!-- Page Numbers -->
+                    <div class="flex">
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <span class="flex items-center px-4 py-2 text-sm font-bold text-white bg-blue-600 border-r border-blue-500">
+                                {{ num }}
+                            </span>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition duration-200 border-r border-gray-200">
+                                {{ num }}
+                            </a>
+                            {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                            <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition duration-200 border-r border-gray-200">
+                                {{ num }}
+                            </a>
+                            {% elif num == 2 and page_obj.number > 5 %}
+                            <span class="flex items-center px-2 py-2 text-sm font-medium text-gray-500 border-r border-gray-200">
+                                ...
+                            </span>
+                            {% elif num == page_obj.paginator.num_pages|add:'-1' and page_obj.number < page_obj.paginator.num_pages|add:'-4' %}
+                            <span class="flex items-center px-2 py-2 text-sm font-medium text-gray-500 border-r border-gray-200">
+                                ...
+                            </span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Next Page -->
+                    {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                       class="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition duration-200">
+                        Next<i class="fas fa-chevron-right ml-1"></i>
+                    </a>
+                    {% else %}
+                    <span class="flex items-center px-3 py-2 text-sm font-medium text-gray-300 cursor-not-allowed">
+                        Next<i class="fas fa-chevron-right ml-1"></i>
+                    </span>
+                    {% endif %}
+                    
+                    <!-- Last Page -->
+                    {% if page_obj.number < page_obj.paginator.num_pages|add:'-1' %}
+                    <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}" 
+                       class="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition duration-200 border-l border-gray-200"
+                       title="Last page">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+        
+        <!-- Pagination Summary for Mobile -->
+        <div class="lg:hidden mt-4 text-center">
+            <div class="text-sm text-gray-600">
+                Page <span class="font-semibold">{{ page_obj.number }}</span> of <span class="font-semibold">{{ page_obj.paginator.num_pages }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <!-- Enhanced Empty State -->
+    <div class="text-center py-16">
+        {% if search_query or has_filters %}
+        <!-- No Search Results -->
+        <div class="max-w-md mx-auto">
+            <div class="bg-orange-100 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+                <i class="fas fa-search text-orange-600 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-4">No employees found</h3>
+            <p class="text-gray-600 mb-6">We couldn't find any employees matching your search criteria.</p>
+            <div class="space-y-3">
+                <a href="{% url 'employees:employee_list' %}" 
+                   class="inline-flex items-center bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200 font-medium">
+                    <i class="fas fa-times mr-2"></i>Clear Search & Filters
+                </a>
+                <div class="text-gray-500 text-sm">
+                    or try adjusting your search terms
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- No Employees At All -->
+        <div class="max-w-lg mx-auto">
+            <div class="bg-blue-100 rounded-full p-8 w-32 h-32 mx-auto mb-8 flex items-center justify-center">
+                <i class="fas fa-users text-blue-600 text-5xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">Welcome to Employee Management!</h3>
+            <p class="text-gray-600 mb-8 text-lg">You haven't added any employees yet. Let's get started by adding your first employee to the system.</p>
+            
+            <div class="space-y-4">
+                {% if form_fields.count > 0 %}
+                <a href="{% url 'employees:employee_create' %}" 
+                   class="inline-flex items-center bg-blue-600 text-white px-8 py-4 rounded-lg hover:bg-blue-700 transition duration-200 font-bold text-lg">
+                    <i class="fas fa-plus mr-3"></i>Add Your First Employee
+                </a>
+                {% else %}
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-4">
+                    <div class="flex items-center mb-3">
+                        <i class="fas fa-info-circle text-yellow-600 mr-2"></i>
+                        <h4 class="font-semibold text-yellow-800">Setup Required</h4>
+                    </div>
+                    <p class="text-yellow-700 mb-4">Before adding employees, you need to create form fields to define what information to collect.</p>
+                    <a href="{% url 'employees:form_designer' %}" 
+                       class="inline-flex items-center bg-yellow-600 text-white px-6 py-3 rounded-lg hover:bg-yellow-700 transition duration-200 font-medium">
+                        <i class="fas fa-cogs mr-2"></i>Setup Form Fields First
+                    </a>
+                </div>
+                {% endif %}
+                
+                <div class="text-gray-500 text-sm space-y-2">
+                    <p>✓ Organize employee information efficiently</p>
+                    <p>✓ Search and filter with powerful tools</p>
+                    <p>✓ Customizable forms for your needs</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Enhanced Quick Stats Dashboard -->
+<div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- Total Employees -->
+    <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition duration-200">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-blue-100 text-sm font-medium uppercase tracking-wider">Total Employees</p>
+                <p class="text-3xl font-bold mt-2">{{ page_obj.paginator.count|default:0 }}</p>
+                <p class="text-blue-200 text-xs mt-1">
+                    {% if page_obj.paginator.count > 0 %}
+                        {% if search_query or has_filters %}Filtered results{% else %}All employees{% endif %}
+                    {% else %}
+                        Ready to add employees
+                    {% endif %}
+                </p>
+            </div>
+            <div class="bg-white bg-opacity-20 rounded-full p-3">
+                <i class="fas fa-users text-2xl"></i>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Form Fields -->
+    <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition duration-200">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-green-100 text-sm font-medium uppercase tracking-wider">Form Fields</p>
+                <p class="text-3xl font-bold mt-2">{{ form_fields.count|default:0 }}</p>
+                <p class="text-green-200 text-xs mt-1">
+                    {% if form_fields.count > 0 %}
+                        Custom fields created
+                    {% else %}
+                        No fields yet
+                    {% endif %}
+                </p>
+            </div>
+            <div class="bg-white bg-opacity-20 rounded-full p-3">
+                <i class="fas fa-list text-2xl"></i>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Active Filters -->
+    <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition duration-200">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-purple-100 text-sm font-medium uppercase tracking-wider">Active Filters</p>
+                <p class="text-3xl font-bold mt-2">
+                    {% if search_query %}1{% else %}0{% endif %}{% if field_filters %}+{{ field_filters|length }}{% endif %}
+                </p>
+                <p class="text-purple-200 text-xs mt-1">
+                    {% if has_filters %}
+                        Filters applied
+                    {% else %}
+                        No filters active
+                    {% endif %}
+                </p>
+            </div>
+            <div class="bg-white bg-opacity-20 rounded-full p-3">
+                <i class="fas fa-filter text-2xl"></i>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition duration-200">
+        <div class="flex items-center justify-between">
+            <div class="flex-1">
+                <p class="text-orange-100 text-sm font-medium uppercase tracking-wider mb-3">Quick Actions</p>
+                <div class="space-y-2">
+                    <a href="{% url 'employees:form_designer' %}" 
+                       class="block text-xs bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1.5 rounded-lg transition duration-200 text-center">
+                        <i class="fas fa-cogs mr-1"></i>Form Designer
+                    </a>
+                    {% if form_fields.count > 0 %}
+                    <a href="{% url 'employees:employee_create' %}" 
+                       class="block text-xs bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1.5 rounded-lg transition duration-200 text-center">
+                        <i class="fas fa-plus mr-1"></i>Add Employee
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="ml-3">
+                <div class="bg-white bg-opacity-20 rounded-full p-3">
+                    <i class="fas fa-bolt text-2xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Enhanced UI functionality for employee management
+
+// Toggle advanced filters with smooth animation
+document.getElementById('toggleFilters').addEventListener('click', function() {
+    const filtersDiv = document.getElementById('advancedFilters');
+    const icon = document.getElementById('filterIcon');
+    const button = this;
+    
+    if (filtersDiv.classList.contains('hidden')) {
+        filtersDiv.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+        button.innerHTML = '<i class="fas fa-sliders-h mr-2"></i>Hide Filters<i class="fas fa-chevron-up ml-2 transition-transform duration-200" id="filterIcon"></i>';
+        
+        // Smooth scroll to filters
+        setTimeout(() => {
+            filtersDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 100);
+    } else {
+        filtersDiv.classList.add('hidden');
+        icon.classList.remove('rotate-180');
+        button.innerHTML = '<i class="fas fa-sliders-h mr-2"></i>Advanced Filters<i class="fas fa-chevron-down ml-2 transition-transform duration-200" id="filterIcon"></i>';
+    }
+});
+
+// Clear search functionality
+function clearSearch() {
+    const searchInput = document.querySelector('input[name="search"]');
+    searchInput.value = '';
+    searchInput.focus();
+}
+
+// Enhanced clear advanced filters
+function clearAdvancedFilters() {
+    const form = document.getElementById('searchForm');
+    const filterInputs = form.querySelectorAll('[name^="filter_"]');
+    
+    filterInputs.forEach(input => {
+        if (input.type === 'select-one') {
+            input.selectedIndex = 0;
+        } else {
+            input.value = '';
+        }
+        
+        // Add visual feedback
+        input.style.background = '#f0fdf4';
+        setTimeout(() => {
+            input.style.background = '';
+        }, 500);
+    });
+    
+    // Auto-submit with visual feedback
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Clearing...';
+    
+    setTimeout(() => {
+        form.submit();
+    }, 300);
+}
+
+// Table/Card view toggle functionality
+let isCardView = false;
+
+function toggleTableView() {
+    const tableView = document.getElementById('tableView');
+    const cardView = document.getElementById('cardView');
+    const toggleBtn = document.getElementById('viewToggle');
+    
+    if (!cardView) return; // No card view available
+    
+    if (isCardView) {
+        // Switch to table view
+        tableView.classList.remove('hidden');
+        cardView.classList.add('hidden');
+        toggleBtn.innerHTML = '<i class="fas fa-th-list mr-1"></i>Card View';
+        isCardView = false;
+    } else {
+        // Switch to card view
+        tableView.classList.add('hidden');
+        cardView.classList.remove('hidden');
+        toggleBtn.innerHTML = '<i class="fas fa-table mr-1"></i>Table View';
+        isCardView = true;
+    }
+    
+    // Store preference in localStorage
+    localStorage.setItem('employeeViewMode', isCardView ? 'card' : 'table');
+}
+
+// Auto-show advanced filters if any filters are active
+{% if field_filters %}
+document.addEventListener('DOMContentLoaded', function() {
+    const filtersDiv = document.getElementById('advancedFilters');
+    const icon = document.getElementById('filterIcon');
+    const button = document.getElementById('toggleFilters');
+    
+    if (filtersDiv && filtersDiv.classList.contains('hidden')) {
+        filtersDiv.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+        button.innerHTML = '<i class="fas fa-sliders-h mr-2"></i>Hide Filters<i class="fas fa-chevron-up ml-2 transition-transform duration-200" id="filterIcon"></i>';
+    }
+});
+{% endif %}
+
+// Enhanced auto-submit for select filters with debouncing
+document.addEventListener('DOMContentLoaded', function() {
+    const filterInputs = document.querySelectorAll('[name^="filter_"]');
+    
+    filterInputs.forEach(input => {
+        if (input.type === 'select-one') {
+            input.addEventListener('change', function() {
+                // Visual feedback
+                this.style.borderColor = '#10b981';
+                this.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
+                
+                // Auto-submit after a short delay
+                clearTimeout(this.submitTimeout);
+                this.submitTimeout = setTimeout(() => {
+                    document.getElementById('searchForm').submit();
+                }, 500);
+            });
+        }
+    });
+    
+    // Restore view mode preference
+    const savedViewMode = localStorage.getItem('employeeViewMode');
+    if (savedViewMode === 'card' && document.getElementById('cardView')) {
+        toggleTableView();
+    }
+});
+
+// Enhanced search input with real-time feedback
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.querySelector('input[name="search"]');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            // Visual feedback for typing
+            if (this.value.length > 0) {
+                this.style.borderColor = '#3b82f6';
+                this.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+            } else {
+                this.style.borderColor = '';
+                this.style.boxShadow = '';
+            }
+        });
+        
+        // Enter key enhancement
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const form = document.getElementById('searchForm');
+                const submitBtn = form.querySelector('button[type="submit"]');
+                
+                // Visual feedback
+                submitBtn.style.background = '#1d4ed8';
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Searching...';
+                
+                form.submit();
+            }
+        });
+    }
+});
+
+// Smooth scrolling for better UX
+function smoothScrollTo(element) {
+    element.scrollIntoView({ 
+        behavior: 'smooth', 
+        block: 'center' 
+    });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl/Cmd + K to focus search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[name="search"]');
+        if (searchInput) {
+            searchInput.focus();
+            searchInput.select();
+        }
+    }
+    
+    // Escape to clear search
+    if (e.key === 'Escape') {
+        const searchInput = document.querySelector('input[name="search"]');
+        if (searchInput && searchInput.value) {
+            clearSearch();
+        }
+    }
+});
+
+// Loading states for better perceived performance
+function showLoadingState() {
+    const tableBody = document.querySelector('tbody');
+    if (tableBody) {
+        tableBody.style.opacity = '0.6';
+        tableBody.style.pointerEvents = 'none';
+    }
+}
+
+function hideLoadingState() {
+    const tableBody = document.querySelector('tbody');
+    if (tableBody) {
+        tableBody.style.opacity = '1';
+        tableBody.style.pointerEvents = 'auto';
+    }
+}
+
+// Enhanced tooltips for truncated content
+document.addEventListener('DOMContentLoaded', function() {
+    const truncatedElements = document.querySelectorAll('[title]');
+    truncatedElements.forEach(element => {
+        element.addEventListener('mouseenter', function() {
+            // Custom tooltip logic can be added here
+        });
+    });
+});
+
+// Print functionality
+function printEmployeeList() {
+    window.print();
+}
+
+// Export functionality placeholder
+function exportEmployeeList() {
+    // Show a modern alert using the confirmation modal
+    showConfirmation({
+        title: 'Export Feature',
+        message: 'Export functionality is not yet implemented. Would you like to continue to the development page?',
+        confirmText: 'Continue',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-download',
+        type: 'warning',
+        onConfirm: function() {
+            // User can implement export logic here
+            console.log('Export functionality to be implemented');
+        }
+    });
+}
+
+// Enhanced Pagination Functions
+function changePageSize(newSize) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page_size', newSize);
+    url.searchParams.set('page', '1'); // Reset to first page when changing page size
+    
+    // Show loading feedback
+    const select = document.querySelector('select[onchange*="changePageSize"]');
+    if (select) {
+        select.style.borderColor = '#10b981';
+        select.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
+    }
+    
+    // Navigate to new URL
+    window.location.href = url.toString();
+}
+
+// Handle page jump input
+function handlePageJump(event) {
+    if (event.key === 'Enter') {
+        const pageNumber = parseInt(event.target.value);
+        const maxPages = {{ page_obj.paginator.num_pages }};
+        
+        if (pageNumber >= 1 && pageNumber <= maxPages) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', pageNumber);
+            
+            // Visual feedback
+            event.target.style.borderColor = '#10b981';
+            event.target.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
+            
+            window.location.href = url.toString();
+        } else {
+            // Error feedback
+            event.target.style.borderColor = '#ef4444';
+            event.target.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.1)';
+            
+            // Reset input value
+            setTimeout(() => {
+                event.target.value = {{ page_obj.number }};
+                event.target.style.borderColor = '';
+                event.target.style.boxShadow = '';
+            }, 1000);
+        }
+    }
+}
+
+// Keyboard navigation for pagination
+document.addEventListener('keydown', function(e) {
+    // Only if no input is focused
+    if (!document.querySelector('input:focus, select:focus, textarea:focus')) {
+        {% if page_obj.has_previous %}
+        // Left arrow or 'p' for previous page
+        if (e.key === 'ArrowLeft' || e.key === 'p') {
+            e.preventDefault();
+            window.location.href = '?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+        {% endif %}
+        
+        {% if page_obj.has_next %}
+        // Right arrow or 'n' for next page
+        if (e.key === 'ArrowRight' || e.key === 'n') {
+            e.preventDefault();
+            window.location.href = '?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+        {% endif %}
+    }
+});
+
+// Handle employee deletion from list using modern modal
+function handleEmployeeDeleteFromList(event, deleteUrl) {
+    event.preventDefault();
+    console.log('handleEmployeeDeleteFromList called with URL:', deleteUrl);
+    
+    // Show modern confirmation modal
+    showConfirmation({
+        title: 'Delete Employee',
+        message: 'Are you sure you want to delete this employee? This action cannot be undone.',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-trash',
+        type: 'danger',
+        onConfirm: function() {
+            console.log('User confirmed deletion, redirecting to:', deleteUrl);
+            // User confirmed - redirect to delete URL
+            window.location.href = deleteUrl;
+        }
+    });
+}
+
+// Export functionality placeholder
+function exportEmployeeList() {
+    // Show a modern alert using the confirmation modal
+    showConfirmation({
+        title: 'Export Feature',
+        message: 'Export functionality is not yet implemented. Would you like to continue to the development page?',
+        confirmText: 'Continue',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-download',
+        type: 'warning',
+        onConfirm: function() {
+            // User can implement export logic here
+            console.log('Export functionality to be implemented');
+        }
+    });
+}
+
+// Enhanced Pagination Functions
+function changePageSize(newSize) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page_size', newSize);
+    url.searchParams.set('page', '1'); // Reset to first page when changing page size
+    
+    // Show loading feedback
+    const select = document.querySelector('select[onchange*="changePageSize"]');
+    if (select) {
+        select.style.borderColor = '#10b981';
+        select.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
+    }
+    
+    // Navigate to new URL
+    window.location.href = url.toString();
+}
+
+// Handle page jump input
+function handlePageJump(event) {
+    if (event.key === 'Enter') {
+        const pageNumber = parseInt(event.target.value);
+        const maxPages = {{ page_obj.paginator.num_pages }};
+        
+        if (pageNumber >= 1 && pageNumber <= maxPages) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', pageNumber);
+            
+            // Visual feedback
+            event.target.style.borderColor = '#10b981';
+            event.target.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.1)';
+            
+            window.location.href = url.toString();
+        } else {
+            // Error feedback
+            event.target.style.borderColor = '#ef4444';
+            event.target.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.1)';
+            
+            // Reset input value
+            setTimeout(() => {
+                event.target.value = {{ page_obj.number }};
+                event.target.style.borderColor = '';
+                event.target.style.boxShadow = '';
+            }, 1000);
+        }
+    }
+}
+
+// Keyboard navigation for pagination
+document.addEventListener('keydown', function(e) {
+    // Only if no input is focused
+    if (!document.querySelector('input:focus, select:focus, textarea:focus')) {
+        {% if page_obj.has_previous %}
+        // Left arrow or 'p' for previous page
+        if (e.key === 'ArrowLeft' || e.key === 'p') {
+            e.preventDefault();
+            window.location.href = '?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+        {% endif %}
+        
+        {% if page_obj.has_next %}
+        // Right arrow or 'n' for next page
+        if (e.key === 'ArrowRight' || e.key === 'n') {
+            e.preventDefault();
+            window.location.href = '?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+        {% endif %}
+        
+        // Home key for first page
+        if (e.key === 'Home' && {{ page_obj.number }} > 1) {
+            e.preventDefault();
+            window.location.href = '?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+        
+        // End key for last page
+        if (e.key === 'End' && {{ page_obj.number }} < {{ page_obj.paginator.num_pages }}) {
+            e.preventDefault();
+            window.location.href = '?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in field_filters.items %}&filter_{{ key }}={{ value }}{% endfor %}&page_size={{ page_size }}';
+        }
+    }
+});
+
+// Handle employee deletion from list using modern modal
+function handleEmployeeDeleteFromList(event, deleteUrl) {
+    event.preventDefault();
+    console.log('handleEmployeeDeleteFromList called with URL:', deleteUrl);
+    
+    // Show modern confirmation modal
+    showConfirmation({
+        title: 'Delete Employee',
+        message: 'Are you sure you want to delete this employee? This action cannot be undone.',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-trash',
+        type: 'danger',
+        onConfirm: function() {
+            console.log('User confirmed deletion, redirecting to:', deleteUrl);
+            // User confirmed - redirect to delete URL
+            window.location.href = deleteUrl;
+        }
+    });
+}
+
+// Export functionality placeholder
+function exportEmployeeList() {
+    // Show a modern alert using the confirmation modal
+    showConfirmation({
+        title: 'Export Feature',
+        message: 'Export functionality is not yet implemented. Would you like to continue to the development page?',
+        confirmText: 'Continue',
+        cancelText: 'Cancel',
+        confirmIcon: 'fas fa-download',
+        type: 'warning',
+        onConfirm: function() {
+            // User can implement export logic here
+            console.log('Export functionality to be implemented');
+        }
+    });
+}
+
+// Print functionality
+function printEmployeeList() {
+    window.print();
+}
+
+// Enhanced pagination info
+document.addEventListener('DOMContentLoaded', function() {
+    // Add pagination help tooltip
+    const paginationContainer = document.querySelector('nav[class*="flex items-center"]');
+    if (paginationContainer) {
+        paginationContainer.title = 'Use arrow keys or p/n for navigation, Home/End for first/last page';
+    }
+    
+    // Highlight current page section
+    const currentPageSpan = document.querySelector('.bg-blue-600');
+    if (currentPageSpan) {
+        currentPageSpan.classList.add('animate-pulse');
+        setTimeout(() => {
+            currentPageSpan.classList.remove('animate-pulse');
+        }, 2000);
+    }
+});
+
+console.log('Employee Management: Enhanced UI loaded successfully!');
+</script>
+{% endblock %}

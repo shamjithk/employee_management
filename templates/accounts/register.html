@@ -1,0 +1,361 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - Employee Management System{% endblock %}
+
+{% block content %}
+<!-- Enhanced Registration Page -->
+{% if not user.is_authenticated %}
+<div class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        <!-- Header Section -->
+        <div class="text-center">
+            <div class="mx-auto h-16 w-16 bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                <i class="fas fa-user-plus text-white text-2xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">
+                Join Our Platform
+            </h2>
+            <p class="text-gray-600 text-lg">
+                Create your account to start managing employees efficiently
+            </p>
+            <div class="mt-4">
+                <span class="text-sm text-gray-500">Already have an account? </span>
+                <a href="{% url 'accounts:login' %}" class="font-semibold text-purple-600 hover:text-purple-500 transition duration-200">
+                    Sign in here
+                </a>
+            </div>
+        </div>
+
+        <!-- Registration Form -->
+        <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-8">
+            <form class="space-y-6" method="post">
+                {% csrf_token %}
+                
+                <div class="space-y-5">
+                    <!-- Username Field -->
+                    <div>
+                        <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-user text-gray-400 mr-2"></i>Username
+                        </label>
+                        <div class="relative">
+                            <input id="username" name="username" type="text" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200 text-lg" 
+                                   placeholder="Choose a unique username">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-user text-gray-400"></i>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">This will be used to sign in to your account</p>
+                    </div>
+
+                    <!-- Email Field -->
+                    <div>
+                        <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-envelope text-gray-400 mr-2"></i>Email Address
+                        </label>
+                        <div class="relative">
+                            <input id="email" name="email" type="email" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200 text-lg" 
+                                   placeholder="your.email@example.com">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">We'll use this for important account notifications</p>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div>
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-lock text-gray-400 mr-2"></i>Password
+                        </label>
+                        <div class="relative">
+                            <input id="password" name="password" type="password" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200 text-lg" 
+                                   placeholder="Create a strong password">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <button type="button" onclick="togglePassword('password')" class="text-gray-400 hover:text-gray-600 transition duration-200">
+                                    <i class="fas fa-eye" id="passwordToggle"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <div class="flex items-center space-x-2 text-xs">
+                                <div id="lengthCheck" class="flex items-center text-gray-400">
+                                    <i class="fas fa-circle mr-1"></i>8+ characters
+                                </div>
+                                <div id="letterCheck" class="flex items-center text-gray-400">
+                                    <i class="fas fa-circle mr-1"></i>Letters
+                                </div>
+                                <div id="numberCheck" class="flex items-center text-gray-400">
+                                    <i class="fas fa-circle mr-1"></i>Numbers
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confirm Password Field -->
+                    <div>
+                        <label for="confirm_password" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-shield-alt text-gray-400 mr-2"></i>Confirm Password
+                        </label>
+                        <div class="relative">
+                            <input id="confirm_password" name="confirm_password" type="password" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition duration-200 text-lg" 
+                                   placeholder="Confirm your password">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <button type="button" onclick="togglePassword('confirm_password')" class="text-gray-400 hover:text-gray-600 transition duration-200">
+                                    <i class="fas fa-eye" id="confirmPasswordToggle"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="passwordMatchMessage" class="mt-1 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4">
+                    <button type="submit" id="submitBtn"
+                            class="w-full flex justify-center items-center py-3 px-4 border border-transparent text-lg font-semibold rounded-lg text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-user-plus mr-3"></i>
+                        Create My Account
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Terms and Privacy -->
+            <div class="mt-6 text-center">
+                <div class="text-xs text-gray-500">
+                    By creating an account, you agree to our
+                    <a href="#" class="text-purple-600 hover:text-purple-500">Terms of Service</a>
+                    and <a href="#" class="text-purple-600 hover:text-purple-500">Privacy Policy</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Benefits Section -->
+        <div class="bg-white rounded-xl shadow-md border border-gray-100 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">
+                <i class="fas fa-rocket text-purple-500 mr-2"></i>Get Started in Minutes
+            </h3>
+            <div class="grid grid-cols-1 gap-3">
+                <div class="flex items-center text-sm text-gray-600">
+                    <div class="flex-shrink-0 w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                        <span class="text-purple-600 font-bold text-xs">1</span>
+                    </div>
+                    <span>Create your account with secure encryption</span>
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <div class="flex-shrink-0 w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                        <span class="text-purple-600 font-bold text-xs">2</span>
+                    </div>
+                    <span>Design custom forms for your employee data</span>
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <div class="flex-shrink-0 w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                        <span class="text-purple-600 font-bold text-xs">3</span>
+                    </div>
+                    <span>Start adding and managing employees efficiently</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Enhanced registration functionality
+function togglePassword(fieldId) {
+    const passwordField = document.getElementById(fieldId);
+    const toggleIcon = document.getElementById(fieldId + 'Toggle');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        toggleIcon.classList.remove('fa-eye');
+        toggleIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordField.type = 'password';
+        toggleIcon.classList.remove('fa-eye-slash');
+        toggleIcon.classList.add('fa-eye');
+    }
+}
+
+// Enhanced form validation and UX
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const submitBtn = document.getElementById('submitBtn');
+    const passwordField = document.getElementById('password');
+    const confirmPasswordField = document.getElementById('confirm_password');
+    const usernameField = document.getElementById('username');
+    const emailField = document.getElementById('email');
+    
+    // Password strength validation
+    passwordField.addEventListener('input', function() {
+        const password = this.value;
+        const lengthCheck = document.getElementById('lengthCheck');
+        const letterCheck = document.getElementById('letterCheck');
+        const numberCheck = document.getElementById('numberCheck');
+        
+        // Length check
+        if (password.length >= 8) {
+            lengthCheck.classList.remove('text-gray-400');
+            lengthCheck.classList.add('text-green-500');
+            lengthCheck.querySelector('i').classList.remove('fa-circle');
+            lengthCheck.querySelector('i').classList.add('fa-check-circle');
+        } else {
+            lengthCheck.classList.remove('text-green-500');
+            lengthCheck.classList.add('text-gray-400');
+            lengthCheck.querySelector('i').classList.remove('fa-check-circle');
+            lengthCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        // Letter check
+        if (/[a-zA-Z]/.test(password)) {
+            letterCheck.classList.remove('text-gray-400');
+            letterCheck.classList.add('text-green-500');
+            letterCheck.querySelector('i').classList.remove('fa-circle');
+            letterCheck.querySelector('i').classList.add('fa-check-circle');
+        } else {
+            letterCheck.classList.remove('text-green-500');
+            letterCheck.classList.add('text-gray-400');
+            letterCheck.querySelector('i').classList.remove('fa-check-circle');
+            letterCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        // Number check
+        if (/[0-9]/.test(password)) {
+            numberCheck.classList.remove('text-gray-400');
+            numberCheck.classList.add('text-green-500');
+            numberCheck.querySelector('i').classList.remove('fa-circle');
+            numberCheck.querySelector('i').classList.add('fa-check-circle');
+        } else {
+            numberCheck.classList.remove('text-green-500');
+            numberCheck.classList.add('text-gray-400');
+            numberCheck.querySelector('i').classList.remove('fa-check-circle');
+            numberCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        validateForm();
+    });
+    
+    // Password confirmation validation
+    confirmPasswordField.addEventListener('input', function() {
+        const password = passwordField.value;
+        const confirmPassword = this.value;
+        const messageElement = document.getElementById('passwordMatchMessage');
+        
+        if (confirmPassword.length > 0) {
+            if (password === confirmPassword) {
+                messageElement.textContent = '✓ Passwords match';
+                messageElement.classList.remove('text-red-500');
+                messageElement.classList.add('text-green-500');
+                this.classList.remove('border-red-300');
+                this.classList.add('border-green-300');
+            } else {
+                messageElement.textContent = '✗ Passwords do not match';
+                messageElement.classList.remove('text-green-500');
+                messageElement.classList.add('text-red-500');
+                this.classList.remove('border-green-300');
+                this.classList.add('border-red-300');
+            }
+        } else {
+            messageElement.textContent = '';
+            this.classList.remove('border-red-300', 'border-green-300');
+        }
+        
+        validateForm();
+    });
+    
+    // Real-time validation for other fields
+    [usernameField, emailField].forEach(field => {
+        field.addEventListener('input', function() {
+            if (this.value.length > 0) {
+                this.classList.add('border-green-300');
+                this.classList.remove('border-gray-300');
+            } else {
+                this.classList.remove('border-green-300');
+                this.classList.add('border-gray-300');
+            }
+            validateForm();
+        });
+    });
+    
+    // Form validation function
+    function validateForm() {
+        const username = usernameField.value.trim();
+        const email = emailField.value.trim();
+        const password = passwordField.value;
+        const confirmPassword = confirmPasswordField.value;
+        
+        const isValid = username.length > 0 && 
+                       email.length > 0 && 
+                       password.length >= 8 && 
+                       /[a-zA-Z]/.test(password) && 
+                       /[0-9]/.test(password) && 
+                       password === confirmPassword;
+        
+        submitBtn.disabled = !isValid;
+    }
+    
+    // Enhanced form submission
+    form.addEventListener('submit', function(e) {
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-3"></i>Creating Account...';
+        submitBtn.disabled = true;
+    });
+    
+    // Auto-focus username field
+    usernameField.focus();
+    
+    // Initial validation
+    validateForm();
+});
+</script>
+
+{% else %}
+<!-- Enhanced Already Registered State -->
+<div class="min-h-screen bg-gradient-to-br from-green-50 via-white to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-lg w-full text-center">
+        <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-8">
+            <div class="mx-auto h-20 w-20 bg-gradient-to-r from-green-500 to-purple-500 rounded-full flex items-center justify-center mb-6 shadow-lg">
+                <i class="fas fa-user-check text-white text-3xl"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                Welcome Back, {{ user.username }}!
+            </h2>
+            <p class="text-gray-600 text-lg mb-8">
+                You're already registered and signed in. Let's get you to your dashboard.
+            </p>
+            
+            <div class="space-y-4">
+                <a href="{% url 'employees:employee_list' %}" 
+                   class="inline-flex items-center bg-gradient-to-r from-purple-600 to-blue-600 text-white px-8 py-4 rounded-lg hover:from-purple-700 hover:to-blue-700 transition duration-200 font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <i class="fas fa-tachometer-alt mr-3"></i>Go to Dashboard
+                </a>
+                
+                <div class="text-sm text-gray-500">
+                    or wait for automatic redirect...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Auto-redirect -->
+<script>
+let countdown = 3;
+const countdownElement = document.createElement('div');
+countdownElement.className = 'mt-4 text-sm text-gray-500';
+countdownElement.textContent = `Redirecting in ${countdown} seconds...`;
+document.querySelector('.space-y-4').appendChild(countdownElement);
+
+const countdownInterval = setInterval(() => {
+    countdown--;
+    countdownElement.textContent = `Redirecting in ${countdown} seconds...`;
+    
+    if (countdown <= 0) {
+        clearInterval(countdownInterval);
+        window.location.href = "{% url 'employees:employee_list' %}";
+    }
+}, 1000);
+</script>
+{% endif %}
+{% endblock %}
